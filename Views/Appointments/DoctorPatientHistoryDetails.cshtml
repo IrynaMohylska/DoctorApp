@@ -1,0 +1,97 @@
+@model DoctorApp.Models.Appointment
+
+@{
+    ViewData["Title"] = "Деталі прийому з історії";
+    var returnAppointmentId = ViewData["ReturnAppointmentId"] as int?;
+    var isCanceled = Model.IsCanceled();
+    var isCompleted = Model.IsCompleted();
+    var badgeClass = isCanceled ? "status-badge--canceled" : isCompleted ? "status-badge--completed" : "status-badge--current";
+}
+
+<section class="page-heading">
+    <h1>Деталі прийому з історії</h1>
+    <p>Перегляд попереднього прийому пацієнта в межах клініки.</p>
+</section>
+
+<div class="appointment-panel appointment-details mb-4">
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Пацієнт</dt>
+        <dd class="col-sm-8">@Model.GetPatientName()</dd>
+
+        <dt class="col-sm-4">Дата</dt>
+        <dd class="col-sm-8">@Model.AppointmentDate.ToString("dd.MM.yyyy")</dd>
+
+        <dt class="col-sm-4">Час</dt>
+        <dd class="col-sm-8">@Model.Schedule?.StartTime.ToString(@"hh\:mm")</dd>
+
+        <dt class="col-sm-4">Лікар</dt>
+        <dd class="col-sm-8">@Model.Doctor?.FullName</dd>
+
+        <dt class="col-sm-4">Медичний напрям</dt>
+        <dd class="col-sm-8">@Model.Doctor?.ServiceCategory?.Name</dd>
+
+        <dt class="col-sm-4">Послуга</dt>
+        <dd class="col-sm-8">@(Model.MedicalService?.Name ?? "Прийом лікаря")</dd>
+
+        <dt class="col-sm-4">Статус</dt>
+        <dd class="col-sm-8">
+            <span class="status-badge @badgeClass">@Model.GetDisplayStatus()</span>
+        </dd>
+    </dl>
+</div>
+
+<div class="appointment-panel mb-4">
+    <h2 class="mb-3">Медична інформація</h2>
+
+    <div class="medical-result-grid">
+        <section>
+            <h3>Скарги</h3>
+            <p>@(string.IsNullOrWhiteSpace(Model.Complaints) ? "Скарги не додано." : Model.Complaints)</p>
+        </section>
+
+        <section>
+            <h3>Нотатки лікаря</h3>
+            <p>@(string.IsNullOrWhiteSpace(Model.DoctorNotes) ? "Нотатки не додано." : Model.DoctorNotes)</p>
+        </section>
+
+        <section>
+            <h3>Діагноз</h3>
+            <p>@(string.IsNullOrWhiteSpace(Model.Diagnosis) ? "Діагноз не додано." : Model.Diagnosis)</p>
+        </section>
+
+        <section>
+            <h3>Призначення</h3>
+            <p>@(string.IsNullOrWhiteSpace(Model.Prescription) ? "Призначення не додано." : Model.Prescription)</p>
+        </section>
+    </div>
+</div>
+
+<div class="appointment-panel">
+    <h2 class="mb-3">Файли досліджень</h2>
+
+    @if (Model.Files.Any())
+    {
+        <div class="appointment-files">
+            @foreach (var file in Model.Files.OrderByDescending(f => f.UploadedAt))
+            {
+                <a asp-action="DownloadAppointmentFile" asp-route-id="@file.Id" class="appointment-file" target="_blank">
+                    <span>@file.FileName</span>
+                    <small>@file.UploadedAt.ToString("dd.MM.yyyy HH:mm")</small>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="mb-0">Файли досліджень до цього прийому не додано.</p>
+    }
+</div>
+
+@if (returnAppointmentId.HasValue)
+{
+    <a asp-action="DoctorAppointmentDetails" asp-route-id="@returnAppointmentId" class="btn btn-outline-primary mt-3">Назад до поточного прийому</a>
+}
+else
+{
+    <a asp-action="DoctorAppointments" class="btn btn-outline-primary mt-3">Назад до моїх прийомів</a>
+}

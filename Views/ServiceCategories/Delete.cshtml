@@ -1,0 +1,26 @@
+@model DoctorApp.Models.ServiceCategory
+
+@{
+    ViewData["Title"] = "Видалити категорію послуг";
+}
+
+<h1>Видалити категорію послуг</h1>
+
+<p>Ви впевнені, що хочете видалити цю категорію?</p>
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<dl class="row">
+    <dt class="col-sm-3">Назва</dt>
+    <dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">Опис</dt>
+    <dd class="col-sm-9">@Model.Description</dd>
+    <dt class="col-sm-3">Активна</dt>
+    <dd class="col-sm-9">@(Model.IsActive ? "Так" : "Ні")</dd>
+</dl>
+
+<form asp-action="Delete">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Видалити</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>

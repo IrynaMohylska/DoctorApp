@@ -1,0 +1,121 @@
+@model DoctorApp.Models.ApplicationUser
+@using DoctorApp.Models
+
+@{
+    var appointments = ViewData["Appointments"] as List<Appointment> ?? new List<Appointment>();
+    var doctor = ViewData["Doctor"] as Doctor;
+    var todayAppointmentsCount = ViewData["TodayAppointmentsCount"] as int? ?? 0;
+    var nextDoctorAppointment = ViewData["NextDoctorAppointment"] as Appointment;
+    ViewData["Title"] = doctor != null ? "Кабінет лікаря" : "Особистий кабінет";
+}
+
+<section class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+    <p>Основна інформація профілю та найближчі записи.</p>
+</section>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info">@TempData["Message"]</div>
+}
+
+@if (doctor != null)
+{
+    <section class="doctor-cabinet mb-4">
+        <div class="doctor-cabinet__photo">
+            @if (!string.IsNullOrWhiteSpace(doctor.PhotoUrl))
+            {
+                <img src="@doctor.PhotoUrl" alt="@doctor.FullName" />
+            }
+            else
+            {
+                <div class="doctor-profile__photo-placeholder">Фото лікаря</div>
+            }
+        </div>
+        <div class="doctor-cabinet__content">
+            <span>Кабінет лікаря</span>
+            <h2>@doctor.FullName</h2>
+            <p>@doctor.ServiceCategory?.Name</p>
+            <div class="doctor-cabinet__stats">
+                <div>
+                    <small>Записів на сьогодні</small>
+                    <strong>@todayAppointmentsCount</strong>
+                </div>
+                <div>
+                    <small>Найближчий майбутній прийом</small>
+                    @if (nextDoctorAppointment != null)
+                    {
+                        <strong>@nextDoctorAppointment.AppointmentDate.ToString("dd.MM.yyyy") @nextDoctorAppointment.Schedule?.StartTime.ToString(@"hh\:mm")</strong>
+                        <span>@nextDoctorAppointment.GetPatientName()</span>
+                    }
+                    else
+                    {
+                        <strong>Немає</strong>
+                    }
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a asp-controller="Schedules" asp-action="MySchedule" class="btn btn-primary">Мій розклад</a>
+                <a asp-controller="Appointments" asp-action="DoctorAppointments" class="btn btn-outline-primary">Мої прийоми</a>
+            </div>
+        </div>
+    </section>
+}
+
+<div class="appointment-panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h2 class="mb-0">Мої дані</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit" class="btn btn-outline-primary">Редагувати профіль</a>
+            <a asp-action="ChangeEmail" class="btn btn-outline-primary">Змінити email</a>
+            <a asp-action="ChangePassword" class="btn btn-outline-primary">Змінити пароль</a>
+        </div>
+    </div>
+
+    <dl class="row mb-0">
+        <dt class="col-sm-3">ПІБ</dt>
+        <dd class="col-sm-9">@Model.GetFullName()</dd>
+
+        <dt class="col-sm-3">Email</dt>
+        <dd class="col-sm-9">@Model.Email</dd>
+
+        <dt class="col-sm-3">Телефон</dt>
+        <dd class="col-sm-9">@PhoneNumberHelper.Format(Model.PhoneNumber)</dd>
+
+        <dt class="col-sm-3">Дата народження</dt>
+        <dd class="col-sm-9">@Model.BirthDate?.ToString("dd.MM.yyyy")</dd>
+
+        <dt class="col-sm-3">Адреса</dt>
+        <dd class="col-sm-9">@Model.Address</dd>
+    </dl>
+</div>
+
+@if (User.IsInRole(UserRoles.Patient))
+{
+    <h2 class="mt-4">Мої найближчі записи</h2>
+
+    @if (appointments.Any())
+    {
+        <div class="row g-3">
+            @foreach (var item in appointments)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">@item.AppointmentDate.ToString("dd.MM.yyyy")</h5>
+                            <p class="mb-1">@item.Schedule?.StartTime.ToString(@"hh\:mm")</p>
+                            <p class="mb-1">@(item.MedicalService?.Name ?? "Прийом лікаря")</p>
+                            <p class="mb-1">@item.Doctor?.FullName</p>
+                            <p class="text-muted mb-1">@item.Doctor?.ServiceCategory?.Name</p>
+                            <p class="mb-0">@item.GetDisplayStatus()</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p>У вас поки немає записів.</p>
+    }
+}

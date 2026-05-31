@@ -1,0 +1,158 @@
+@model DoctorApp.Models.Appointment
+
+@{
+    ViewData["Title"] = "Деталі запису";
+    var canComplete = !Model.IsCanceled() && !Model.IsCompleted();
+    var patientHistory = ViewData["PatientHistory"] as List<DoctorApp.Models.Appointment> ?? new List<DoctorApp.Models.Appointment>();
+    var patientHistoryDebug = ViewData["PatientHistoryDebug"] as string;
+    var isCanceled = Model.IsCanceled();
+    var isCompleted = Model.IsCompleted();
+    var badgeClass = isCanceled ? "status-badge--canceled" : isCompleted ? "status-badge--completed" : "status-badge--current";
+}
+
+<section class="page-heading">
+    <h1>Деталі запису</h1>
+    <p>Інформація про прийом, лікарські нотатки та історія пацієнта в межах клініки.</p>
+</section>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info">@TempData["Message"]</div>
+}
+
+<div class="appointment-panel appointment-details mb-4">
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Пацієнт</dt>
+        <dd class="col-sm-8">@Model.GetPatientName()</dd>
+
+        <dt class="col-sm-4">Дата</dt>
+        <dd class="col-sm-8">@Model.AppointmentDate.ToString("dd.MM.yyyy")</dd>
+
+        <dt class="col-sm-4">Час</dt>
+        <dd class="col-sm-8">@Model.Schedule?.StartTime.ToString(@"hh\:mm")</dd>
+
+        <dt class="col-sm-4">Послуга</dt>
+        <dd class="col-sm-8">@(Model.MedicalService?.Name ?? "Прийом лікаря")</dd>
+
+        <dt class="col-sm-4">Статус запису</dt>
+        <dd class="col-sm-8">
+            <span class="status-badge @badgeClass">@Model.GetDisplayStatus()</span>
+        </dd>
+
+        <dt class="col-sm-4">Коментар пацієнта</dt>
+        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Comment) ? "-" : Model.Comment)</dd>
+    </dl>
+</div>
+
+<div class="appointment-panel mb-4">
+    <h2 class="mb-3">Медична інформація</h2>
+    <form asp-action="SaveMedicalInfo" method="post" enctype="multipart/form-data" class="medical-info-form">
+        <input type="hidden" name="id" value="@Model.Id" />
+
+        <div>
+            <label class="form-label">Скарги</label>
+            <textarea name="complaints" class="form-control" rows="3">@Model.Complaints</textarea>
+        </div>
+
+        <div>
+            <label class="form-label">Нотатки лікаря</label>
+            <textarea name="doctorNotes" class="form-control" rows="4">@Model.DoctorNotes</textarea>
+        </div>
+
+        <div>
+            <label class="form-label">Діагноз</label>
+            <textarea name="diagnosis" class="form-control" rows="3">@Model.Diagnosis</textarea>
+        </div>
+
+        <div>
+            <label class="form-label">Призначення</label>
+            <textarea name="prescription" class="form-control" rows="4">@Model.Prescription</textarea>
+        </div>
+
+        <div>
+            <label class="form-label">Файли досліджень</label>
+            <input type="file"
+                   name="researchFiles"
+                   class="form-control"
+                   multiple
+                   accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+            <div class="form-text">Можна додати PDF, фото або документи Word до 10 МБ.</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Зберегти</button>
+    </form>
+
+    @if (Model.Files.Any())
+    {
+        <div class="appointment-files mt-4">
+            <h3>Завантажені файли</h3>
+            @foreach (var file in Model.Files.OrderByDescending(f => f.UploadedAt))
+            {
+                <div class="appointment-file-row">
+                    <a asp-action="DownloadAppointmentFile" asp-route-id="@file.Id" class="appointment-file" target="_blank">
+                        <span>@file.FileName</span>
+                        <small>@file.UploadedAt.ToString("dd.MM.yyyy HH:mm")</small>
+                    </a>
+                    <form asp-action="DeleteAppointmentFile" method="post">
+                        <input type="hidden" name="id" value="@file.Id" />
+                        <input type="hidden" name="appointmentId" value="@Model.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Видалити</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<div class="appointment-panel">
+    <h2 class="mb-3">Історія пацієнта в клініці</h2>
+
+    @if (patientHistory.Any())
+    {
+        <div class="patient-history">
+            @foreach (var item in patientHistory)
+            {
+                <article class="patient-history__item">
+                    <div>
+                        <strong>@item.AppointmentDate.ToString("dd.MM.yyyy") @item.Schedule?.StartTime.ToString(@"hh\:mm")</strong>
+                        <span>@(item.MedicalService?.Name ?? "Прийом лікаря")</span>
+                        <small>@item.Doctor?.FullName</small>
+                        <small>@item.Doctor?.ServiceCategory?.Name</small>
+                    </div>
+                    <div>
+                        <span class="status-badge @(item.IsCanceled() ? "status-badge--canceled" : item.IsCompleted() ? "status-badge--completed" : "status-badge--current")">@item.GetDisplayStatus()</span>
+                        @if (!string.IsNullOrWhiteSpace(item.Complaints))
+                        {
+                            <small>Скарги: @item.Complaints</small>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.Diagnosis))
+                        {
+                            <small>Діагноз: @item.Diagnosis</small>
+                        }
+                    </div>
+                    <div class="patient-history__actions">
+                        <a asp-action="DoctorPatientHistoryDetails"
+                           asp-route-id="@item.Id"
+                           asp-route-returnAppointmentId="@Model.Id"
+                           class="btn btn-sm btn-outline-primary">Переглянути</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="mb-0">@(patientHistoryDebug ?? "Попередніх записів цього пацієнта в клініці ще немає.")</p>
+    }
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-3">
+    <a asp-action="DoctorAppointments" class="btn btn-outline-primary">Назад до моїх прийомів</a>
+    @if (canComplete)
+    {
+        <form asp-action="CompleteByDoctor" method="post">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <button type="submit" class="btn btn-primary">Позначити як завершено</button>
+        </form>
+    }
+</div>

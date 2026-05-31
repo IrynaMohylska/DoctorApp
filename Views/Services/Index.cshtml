@@ -1,0 +1,78 @@
+@model IEnumerable<DoctorApp.Models.ServiceCategory>
+
+@{
+    ViewData["Title"] = "Послуги";
+    var categories = Model.ToList();
+    var pageDescription = ViewData["PageDescription"] as string ?? string.Empty;
+}
+
+<section class="page-heading">
+    <h1>Послуги</h1>
+    <p>@pageDescription</p>
+    @await Html.PartialAsync("_EditableSiteText", new InlineSiteContentViewModel
+    {
+        Key = SiteContentDefaults.ServicesPageDescription,
+        Text = pageDescription
+    })
+</section>
+
+@if (categories.Any())
+{
+    <div class="services-accordion">
+        @foreach (var category in categories)
+        {
+            <details class="services-category">
+                <summary class="services-category__summary">
+                    <span>
+                        <strong>@category.Name</strong>
+                        @if (!string.IsNullOrWhiteSpace(category.Description))
+                        {
+                            <small>@category.Description</small>
+                        }
+                    </span>
+                    <span class="services-category__toggle">Розкрити</span>
+                </summary>
+
+                <div class="services-category__body">
+                    @if (category.Services.Any())
+                    {
+                        <div class="service-list">
+                            @foreach (var service in category.Services)
+                            {
+                                var serviceDescription = string.IsNullOrWhiteSpace(service.Description)
+                                    ? "Консультація або медична процедура за обраним напрямом."
+                                    : service.Description;
+
+                                <article class="service-list__item">
+                                    <div class="service-list__content">
+                                        <h2>@service.Name</h2>
+                                        <p>@serviceDescription</p>
+                                    </div>
+                                    <div class="service-list__meta">
+                                        <span>@service.Price.ToString("0.##") грн</span>
+                                        <span>@service.DurationMinutes хв</span>
+                                    </div>
+                                    <a asp-controller="Appointments"
+                                       asp-action="CategoryCalendar"
+                                       asp-route-categoryId="@category.Id"
+                                       asp-route-medicalServiceId="@service.Id"
+                                       class="btn btn-primary btn-sm service-list__action">
+                                        Записатися
+                                    </a>
+                                </article>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">У цій категорії поки немає активних послуг.</p>
+                    }
+                </div>
+            </details>
+        }
+    </div>
+}
+else
+{
+    <p>Активні категорії послуг поки не додані.</p>
+}

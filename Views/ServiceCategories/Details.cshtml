@@ -1,0 +1,36 @@
+@model DoctorApp.Models.ServiceCategory
+
+@{
+    ViewData["Title"] = "Деталі категорії послуг";
+}
+
+<h1>@Model.Name</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Опис</dt>
+    <dd class="col-sm-9">@Model.Description</dd>
+    <dt class="col-sm-3">Активна</dt>
+    <dd class="col-sm-9">@(Model.IsActive ? "Так" : "Ні")</dd>
+</dl>
+
+<h2>Медичні послуги</h2>
+
+@if (Model.Services.Any())
+{
+    <ul class="list-group mb-3">
+        @foreach (var service in Model.Services.OrderBy(s => s.Name))
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>@service.Name</span>
+                <span>@service.Price.ToString("0.00") грн</span>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <p>Послуги ще не додані.</p>
+}
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Редагувати</a>
+<a asp-action="Index" class="btn btn-secondary">Назад</a>

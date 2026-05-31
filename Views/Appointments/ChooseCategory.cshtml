@@ -1,0 +1,69 @@
+@model IEnumerable<DoctorApp.Models.ServiceCategory>
+
+@{
+    ViewData["Title"] = "Запис на прийом";
+    var search = ViewData["Search"] as string;
+    var pageDescription = ViewData["PageDescription"] as string ?? string.Empty;
+}
+
+<section class="page-heading">
+    <h1>Запис на прийом</h1>
+    <p>@pageDescription</p>
+    @await Html.PartialAsync("_EditableSiteText", new InlineSiteContentViewModel
+    {
+        Key = SiteContentDefaults.AppointmentPageDescription,
+        Text = pageDescription
+    })
+</section>
+
+<form asp-action="ChooseCategory" method="get" class="direction-search">
+    <input type="search" name="search" value="@search" class="form-control" placeholder="Пошук за напрямом або лікарем" />
+    <button type="submit" class="btn btn-primary">Пошук</button>
+</form>
+
+@if (Model.Any())
+{
+    <div class="direction-grid">
+        @foreach (var category in Model)
+        {
+            var name = category.Name?.ToLowerInvariant() ?? "";
+            var visualClass = "direction-card--general";
+
+            if (name.Contains("терап"))
+            {
+                visualClass = "direction-card--therapy";
+            }
+            else if (name.Contains("карді") || name.Contains("кардио"))
+            {
+                visualClass = "direction-card--cardiology";
+            }
+            else if (name.Contains("невро"))
+            {
+                visualClass = "direction-card--neurology";
+            }
+            else if (name.Contains("діаг") || name.Contains("диаг"))
+            {
+                visualClass = "direction-card--diagnostics";
+            }
+            else if (name.Contains("стомат"))
+            {
+                visualClass = "direction-card--dentistry";
+            }
+
+            <article class="direction-card @visualClass">
+                <div class="direction-card__content">
+                    <h2>@category.Name</h2>
+                    <p>@(string.IsNullOrWhiteSpace(category.Description) ? "Підберемо лікаря та зручний час для консультації." : category.Description)</p>
+                    <span>Лікарів: @category.Doctors.Count</span>
+                </div>
+                <a asp-action="CategoryCalendar" asp-route-categoryId="@category.Id" class="btn btn-primary">
+                    Переглянути календар
+                </a>
+            </article>
+        }
+    </div>
+}
+else
+{
+    <p>За вашим запитом напрямів не знайдено.</p>
+}

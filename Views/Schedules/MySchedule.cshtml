@@ -1,0 +1,116 @@
+@model IEnumerable<DoctorApp.Models.Schedule>
+
+@{
+    ViewData["Title"] = "Мій розклад";
+    var viewMode = ViewData["ViewMode"] as string ?? "week";
+    var selectedDate = ViewData["SelectedDate"] as DateTime? ?? DateTime.Today;
+    var rangeStart = ViewData["RangeStart"] as DateTime? ?? selectedDate;
+    var rangeEnd = ViewData["RangeEnd"] as DateTime? ?? selectedDate;
+    var days = viewMode == "day"
+        ? new List<DateTime> { selectedDate.Date }
+        : Enumerable.Range(0, 7).Select(i => rangeStart.Date.AddDays(i)).ToList();
+    var times = Model
+        .Select(s => s.StartTime)
+        .Distinct()
+        .OrderBy(t => t)
+        .ToList();
+    var previousDate = viewMode == "day" ? selectedDate.AddDays(-1) : rangeStart.AddDays(-7);
+    var nextDate = viewMode == "day" ? selectedDate.AddDays(1) : rangeStart.AddDays(7);
+}
+
+<section class="page-heading">
+    <h1>Мій розклад</h1>
+    @if (ViewData["DoctorName"] != null)
+    {
+        <p>@ViewData["DoctorName"]</p>
+    }
+</section>
+
+<div class="appointment-panel mb-4">
+    <div class="doctor-schedule-toolbar">
+        <div class="appointment-filter">
+            <a asp-action="MySchedule"
+               asp-route-view="day"
+               asp-route-date="@selectedDate.ToString("yyyy-MM-dd")"
+               class="@(viewMode == "day" ? "active" : "")">День</a>
+            <a asp-action="MySchedule"
+               asp-route-view="week"
+               asp-route-date="@selectedDate.ToString("yyyy-MM-dd")"
+               class="@(viewMode == "week" ? "active" : "")">Тиждень</a>
+        </div>
+        <div class="calendar-nav">
+            <a class="btn btn-outline-primary"
+               asp-action="MySchedule"
+               asp-route-view="@viewMode"
+               asp-route-date="@previousDate.ToString("yyyy-MM-dd")">Назад</a>
+            <a class="btn btn-outline-primary"
+               asp-action="MySchedule"
+               asp-route-view="@viewMode"
+               asp-route-date="@DateTime.Today.ToString("yyyy-MM-dd")">Сьогодні</a>
+            <a class="btn btn-outline-primary"
+               asp-action="MySchedule"
+               asp-route-view="@viewMode"
+               asp-route-date="@nextDate.ToString("yyyy-MM-dd")">Вперед</a>
+        </div>
+    </div>
+
+    <div class="doctor-schedule-period">
+        @if (viewMode == "day")
+        {
+            <strong>@selectedDate.ToString("dd.MM.yyyy")</strong>
+        }
+        else
+        {
+            <strong>@rangeStart.ToString("dd.MM.yyyy") - @rangeEnd.ToString("dd.MM.yyyy")</strong>
+        }
+    </div>
+</div>
+
+@if (times.Any())
+{
+    <div class="doctor-schedule-grid" style="--schedule-days:@days.Count">
+        <div class="doctor-schedule-grid__corner"></div>
+        @foreach (var day in days)
+        {
+            <div class="doctor-schedule-grid__day @(day.Date == DateTime.Today ? "doctor-schedule-grid__day--today" : "")">
+                <span>@day.ToString("dddd")</span>
+                <strong>@day.ToString("dd.MM")</strong>
+            </div>
+        }
+
+        @foreach (var time in times)
+        {
+            <div class="doctor-schedule-grid__time">@time.ToString(@"hh\:mm")</div>
+
+            @foreach (var day in days)
+            {
+                var slot = Model.FirstOrDefault(s => s.Date.Date == day.Date && s.StartTime == time);
+
+                <div class="doctor-schedule-cell">
+                    @if (slot != null)
+                    {
+                        var slotEnd = slot.Date.Date.Add(slot.EndTime);
+                        var isCanceled = slot.Appointment?.IsCanceled() ?? false;
+                        var isPast = slotEnd < DateTime.Now;
+                        var isBooked = slot.Appointment != null || !slot.IsAvailable;
+                        var statusText = isCanceled ? "Скасований" : isPast ? "Минув" : isBooked ? "Заброньований" : "Вільний";
+                        var statusClass = isCanceled ? "doctor-schedule-slot--canceled" : isPast ? "doctor-schedule-slot--completed" : isBooked ? "doctor-schedule-slot--booked" : "doctor-schedule-slot--available";
+
+                        <article class="doctor-schedule-slot @statusClass">
+                            <strong class="status-badge @(isCanceled ? "status-badge--canceled" : isPast ? "status-badge--past" : isBooked ? "status-badge--booked" : "status-badge--available")">@statusText</strong>
+                            @if (slot.Appointment != null)
+                            {
+                                <span>@slot.Appointment.GetPatientName()</span>
+                                <small>@(slot.Appointment.MedicalService?.Name ?? "Прийом лікаря")</small>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        }
+    </div>
+}
+else
+{
+    <p>На вибраний період розкладу немає.</p>
+}

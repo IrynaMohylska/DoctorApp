@@ -1,0 +1,70 @@
+@{
+    ViewData["Title"] = "Головна";
+    var feature1Title = ViewData["HomeFeature1Title"] as string ?? string.Empty;
+    var feature1Text = ViewData["HomeFeature1Text"] as string ?? string.Empty;
+    var feature2Title = ViewData["HomeFeature2Title"] as string ?? string.Empty;
+    var feature2Text = ViewData["HomeFeature2Text"] as string ?? string.Empty;
+    var feature3Title = ViewData["HomeFeature3Title"] as string ?? string.Empty;
+    var feature3Text = ViewData["HomeFeature3Text"] as string ?? string.Empty;
+}
+
+<section class="home-hero">
+    <div class="home-hero__content">
+        <h1>Онлайн запис до лікаря</h1>
+        <p>Оберіть напрям, перегляньте доступні віконця та запишіться на прийом у зручний для вас час.</p>
+        <div class="d-flex flex-wrap gap-2">
+            @if (!User.IsInRole(UserRoles.Administrator) && !User.IsInRole(UserRoles.Doctor))
+            {
+                <a asp-controller="Appointments" asp-action="ChooseCategory" class="btn btn-primary btn-lg">Запис на прийом</a>
+            }
+            @if (!User.IsInRole(UserRoles.Doctor))
+            {
+                <a asp-controller="Doctors" asp-action="Index" class="btn btn-light btn-lg">Переглянути лікарів</a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="mt-4">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="simple-info-block">
+                <h2>@feature1Title</h2>
+                <p>@feature1Text</p>
+                @await Html.PartialAsync("_EditableSiteTextBlock", new InlineSiteContentBlockViewModel
+                {
+                    TitleKey = SiteContentDefaults.HomeFeature1Title,
+                    Title = feature1Title,
+                    TextKey = SiteContentDefaults.HomeFeature1Text,
+                    Text = feature1Text
+                })
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="simple-info-block">
+                <h2>@feature2Title</h2>
+                <p>@feature2Text</p>
+                @await Html.PartialAsync("_EditableSiteTextBlock", new InlineSiteContentBlockViewModel
+                {
+                    TitleKey = SiteContentDefaults.HomeFeature2Title,
+                    Title = feature2Title,
+                    TextKey = SiteContentDefaults.HomeFeature2Text,
+                    Text = feature2Text
+                })
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="simple-info-block">
+                <h2>@feature3Title</h2>
+                <p>@feature3Text</p>
+                @await Html.PartialAsync("_EditableSiteTextBlock", new InlineSiteContentBlockViewModel
+                {
+                    TitleKey = SiteContentDefaults.HomeFeature3Title,
+                    Title = feature3Title,
+                    TextKey = SiteContentDefaults.HomeFeature3Text,
+                    Text = feature3Text
+                })
+            </div>
+        </div>
+    </div>
+</section>

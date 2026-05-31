@@ -1,0 +1,173 @@
+@model IEnumerable<DoctorApp.Models.Appointment>
+
+@{
+    ViewData["Title"] = "Усі записи";
+    var selectedStatus = ViewData["Status"] as string;
+    var selectedDate = ViewData["Date"] as string;
+    var selectedServiceCategoryId = ViewData["ServiceCategoryIdValue"];
+    var selectedDoctorId = ViewData["DoctorIdValue"];
+    var selectedDoctorIdInt = selectedDoctorId as int?;
+    var allDoctors = ViewData["AllDoctors"] as List<DoctorApp.Models.Doctor> ?? new List<DoctorApp.Models.Doctor>();
+    var totalCount = ViewData["TotalCount"] as int? ?? 0;
+    var currentCount = ViewData["CurrentCount"] as int? ?? 0;
+    var completedCount = ViewData["CompletedCount"] as int? ?? 0;
+    var canceledCount = ViewData["CanceledCount"] as int? ?? 0;
+    var analyticsHasFilters = ViewData["AnalyticsHasFilters"] as bool? ?? false;
+}
+
+<section class="page-heading">
+    <h1>Усі записи</h1>
+    <p>Переглядайте записи за напрямом, лікарем, датою або статусом. Аналітика показується тільки для вибраних фільтрів.</p>
+</section>
+
+@if (analyticsHasFilters)
+{
+    <div class="analytics-grid mb-4">
+        <div class="analytics-card">
+            <span>Усього за фільтрами</span>
+            <strong>@totalCount</strong>
+        </div>
+        <div class="analytics-card">
+            <span>Актуальні</span>
+            <strong>@currentCount</strong>
+        </div>
+        <div class="analytics-card">
+            <span>Завершені</span>
+            <strong>@completedCount</strong>
+        </div>
+        <div class="analytics-card analytics-card--muted">
+            <span>Скасовані</span>
+            <strong>@canceledCount</strong>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-secondary">
+        Оберіть дату, лікаря, напрям або статус, щоб побачити статистику за конкретним періодом чи групою записів.
+    </div>
+}
+
+<div class="appointment-panel mb-4">
+    <form asp-action="Index" method="get" class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label">Напрям</label>
+            <select name="serviceCategoryId" id="appointmentsCategoryFilter" class="form-select" asp-items="ViewBag.ServiceCategoryId">
+                <option value="">Усі напрями</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Лікар</label>
+            <select name="doctorId" id="appointmentsDoctorFilter" class="form-select">
+                <option value="">Усі лікарі</option>
+                @foreach (var doctor in allDoctors)
+                {
+                    <option value="@doctor.Id"
+                            data-category="@doctor.ServiceCategoryId"
+                            selected="@(selectedDoctorIdInt == doctor.Id ? "selected" : null)">
+                        @doctor.FullName
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Дата</label>
+            <input type="date" name="date" value="@selectedDate" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Статус</label>
+            <select name="status" class="form-select">
+                <option value="">Усі</option>
+                <option value="current" selected="@(selectedStatus == "current" ? "selected" : null)">Актуальні</option>
+                <option value="completed" selected="@(selectedStatus == "completed" ? "selected" : null)">Завершені</option>
+                <option value="canceled" selected="@(selectedStatus == "canceled" ? "selected" : null)">Скасовані</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Показати записи</button>
+            <a asp-action="Index" class="btn btn-outline-primary">Скинути</a>
+        </div>
+    </form>
+</div>
+
+@if (Model.Any())
+{
+    <div class="patient-appointments">
+        @foreach (var item in Model)
+        {
+            var isCanceled = item.IsCanceled();
+            var isCompleted = item.IsCompleted();
+
+            <article class="patient-appointment @(isCanceled ? "patient-appointment--canceled" : isCompleted ? "patient-appointment--completed" : "")">
+                <div class="patient-appointment__date">
+                    <strong>@item.AppointmentDate.ToString("dd.MM")</strong>
+                    <span>@item.Schedule?.StartTime.ToString(@"hh\:mm")</span>
+                </div>
+                <div class="patient-appointment__body">
+                    <h2>@(item.MedicalService?.Name ?? "Прийом лікаря")</h2>
+                    <p>@item.Doctor?.FullName</p>
+                    <span>@item.GetPatientName() · @item.GetPatientPhone()</span>
+                </div>
+                <div class="patient-appointment__status">
+                    <span class="status-badge @(isCanceled ? "status-badge--canceled" : isCompleted ? "status-badge--completed" : "status-badge--current")">@item.GetDisplayStatus()</span>
+                    <small>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")</small>
+                    @if (!isCanceled && !isCompleted)
+                    {
+                        <form asp-action="AdminCancel" method="post" onsubmit="return confirm('Скасувати цей запис?');">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="serviceCategoryId" value="@selectedServiceCategoryId" />
+                            <input type="hidden" name="doctorId" value="@selectedDoctorId" />
+                            <input type="hidden" name="date" value="@selectedDate" />
+                            <input type="hidden" name="status" value="@selectedStatus" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Скасувати</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
+else
+{
+    <p>За вибраними фільтрами записів немає.</p>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const categorySelect = document.getElementById('appointmentsCategoryFilter');
+            const doctorSelect = document.getElementById('appointmentsDoctorFilter');
+
+            if (!categorySelect || !doctorSelect) {
+                return;
+            }
+
+            const filterDoctors = () => {
+                const selectedCategory = categorySelect.value;
+                const selectedDoctor = doctorSelect.value;
+                let selectedDoctorIsVisible = false;
+
+                [...doctorSelect.options].forEach(option => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const isVisible = !selectedCategory || option.dataset.category === selectedCategory;
+                    option.hidden = !isVisible;
+
+                    if (option.value === selectedDoctor && isVisible) {
+                        selectedDoctorIsVisible = true;
+                    }
+                });
+
+                if (!selectedDoctorIsVisible) {
+                    doctorSelect.value = '';
+                }
+            };
+
+            categorySelect.addEventListener('change', filterDoctors);
+            filterDoctors();
+        })();
+    </script>
+}

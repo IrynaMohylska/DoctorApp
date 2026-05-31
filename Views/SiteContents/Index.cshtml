@@ -1,0 +1,32 @@
+@model IEnumerable<DoctorApp.Models.SiteContent>
+
+@{
+    ViewData["Title"] = "Тексти сайту";
+}
+
+<section class="page-heading">
+    <h1>Тексти сайту</h1>
+    <p>Редагуйте короткі описи, які відображаються на публічних сторінках системи.</p>
+</section>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Назва</th>
+            <th>Текст</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Label</td>
+                <td>@item.Text</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-primary">Редагувати</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

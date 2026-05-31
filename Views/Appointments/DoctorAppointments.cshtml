@@ -1,0 +1,109 @@
+@model IEnumerable<DoctorApp.Models.Appointment>
+
+@{
+    ViewData["Title"] = "Мої прийоми";
+    var selectedFilter = ViewData["Filter"] as string ?? "today";
+    var selectedDate = ViewData["Date"] as string;
+    var hasSelectedDate = !string.IsNullOrWhiteSpace(selectedDate);
+    var culture = new System.Globalization.CultureInfo("uk-UA");
+    var dayGroups = Model
+        .GroupBy(a => a.AppointmentDate.Date)
+        .OrderBy(g => g.Key)
+        .ToList();
+}
+
+<section class="page-heading">
+    <h1>Мої прийоми</h1>
+    @if (ViewData["DoctorName"] != null)
+    {
+        <p>Візити пацієнтів до лікаря: @ViewData["DoctorName"]</p>
+    }
+</section>
+
+<div class="appointment-panel mb-4">
+    <form asp-action="DoctorAppointments" method="get" class="doctor-appointment-filters">
+        <div class="appointment-filter">
+            <a asp-action="DoctorAppointments"
+               asp-route-filter="today"
+               class="@(!hasSelectedDate && selectedFilter == "today" ? "active" : "")">Сьогодні</a>
+            <a asp-action="DoctorAppointments"
+               asp-route-filter="future"
+               class="@(!hasSelectedDate && selectedFilter == "future" ? "active" : "")">Майбутні</a>
+            <a asp-action="DoctorAppointments"
+               asp-route-filter="past"
+               class="@(!hasSelectedDate && selectedFilter == "past" ? "active" : "")">Минулі</a>
+            <a asp-action="DoctorAppointments"
+               asp-route-filter="all"
+               class="@(!hasSelectedDate && selectedFilter == "all" ? "active" : "")">Усі</a>
+        </div>
+        <input type="hidden" name="filter" value="all" />
+        <div class="doctor-appointment-filters__date">
+            <label class="form-label">Дата</label>
+            <input type="date" name="date" value="@selectedDate" class="form-control" />
+        </div>
+        <div class="doctor-appointment-filters__actions">
+            <button type="submit" class="btn btn-primary">Показати</button>
+            <a asp-action="DoctorAppointments" asp-route-filter="@selectedFilter" class="btn btn-outline-primary">Скинути дату</a>
+        </div>
+    </form>
+</div>
+
+@if (dayGroups.Any())
+{
+    <div class="doctor-visits">
+        @foreach (var day in dayGroups)
+        {
+            var dayLabel = day.Key.Date == DateTime.Today
+                ? "Сьогодні"
+                : culture.TextInfo.ToTitleCase(day.Key.ToString("dddd", culture));
+
+            <section class="doctor-visits__day">
+                <div class="doctor-visits__day-header">
+                    <span>@dayLabel</span>
+                    <strong>@day.Key.ToString("dd MMMM yyyy", culture)</strong>
+                </div>
+
+                <div class="appointment-table-wrap">
+                    <table class="table appointment-table">
+                        <thead>
+                            <tr>
+                                <th>Час</th>
+                                <th>Пацієнт</th>
+                                <th>Статус</th>
+                                <th>Коментар</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in day.OrderBy(a => a.Schedule?.StartTime))
+                            {
+                                var isCanceled = item.IsCanceled();
+                                var isCompleted = item.IsCompleted();
+                                var badgeClass = isCanceled ? "status-badge--canceled" : isCompleted ? "status-badge--completed" : "status-badge--current";
+
+                                <tr>
+                                    <td>@item.Schedule?.StartTime.ToString(@"hh\:mm")</td>
+                                    <td>
+                                        <strong>@item.GetPatientName()</strong>
+                                        <span class="appointment-table__subtext">@(item.MedicalService?.Name ?? "Прийом лікаря")</span>
+                                    </td>
+                                    <td>
+                                        <span class="status-badge @badgeClass">@item.GetDisplayStatus()</span>
+                                    </td>
+                                    <td>@(string.IsNullOrWhiteSpace(item.Comment) ? "-" : item.Comment)</td>
+                                    <td class="text-end">
+                                        <a asp-action="DoctorAppointmentDetails" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Деталі</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    </div>
+}
+else
+{
+    <p>За вибраними фільтрами прийомів немає.</p>
+}

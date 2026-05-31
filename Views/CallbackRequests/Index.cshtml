@@ -1,0 +1,100 @@
+@model IEnumerable<DoctorApp.Models.CallbackRequest>
+
+@{
+    ViewData["Title"] = "Запити на дзвінок";
+    var filter = ViewData["Filter"] as string ?? "pending";
+    var sortOrder = ViewData["SortOrder"] as string ?? "newest";
+    var selectedDate = ViewData["Date"] as string;
+    var pendingCount = ViewData["PendingCount"] as int? ?? 0;
+    var processedCount = ViewData["ProcessedCount"] as int? ?? 0;
+}
+
+<section class="page-heading">
+    <h1>Запити на дзвінок</h1>
+    <p>Спочатку показуються необроблені запити. Опрацьовані звернення можна переглянути окремо.</p>
+</section>
+
+<div class="appointment-panel mb-4">
+    <div class="callback-toolbar">
+        <div class="appointment-filter">
+            <a asp-action="Index"
+               asp-route-filter="pending"
+               asp-route-sortOrder="@sortOrder"
+               asp-route-date="@selectedDate"
+               class="@(filter == "pending" ? "active" : "")">Необроблені (@pendingCount)</a>
+            <a asp-action="Index"
+               asp-route-filter="processed"
+               asp-route-sortOrder="@sortOrder"
+               asp-route-date="@selectedDate"
+               class="@(filter == "processed" ? "active" : "")">Опрацьовані (@processedCount)</a>
+            <a asp-action="Index"
+               asp-route-filter="all"
+               asp-route-sortOrder="@sortOrder"
+               asp-route-date="@selectedDate"
+               class="@(filter == "all" ? "active" : "")">Усі</a>
+        </div>
+
+        <div class="appointment-filter">
+            <a asp-action="Index"
+               asp-route-filter="@filter"
+               asp-route-sortOrder="newest"
+               asp-route-date="@selectedDate"
+               class="@(sortOrder == "newest" ? "active" : "")">Нові спочатку</a>
+            <a asp-action="Index"
+               asp-route-filter="@filter"
+               asp-route-sortOrder="oldest"
+               asp-route-date="@selectedDate"
+               class="@(sortOrder == "oldest" ? "active" : "")">Старі спочатку</a>
+        </div>
+
+        <form asp-action="Index" method="get" class="callback-date-filter">
+            <input type="hidden" name="filter" value="@filter" />
+            <input type="hidden" name="sortOrder" value="@sortOrder" />
+            <label class="form-label mb-0">Дата</label>
+            <input type="date" name="date" value="@selectedDate" class="form-control" />
+            <button type="submit" class="btn btn-outline-primary">Показати</button>
+            <a asp-action="Index"
+               asp-route-filter="@filter"
+               asp-route-sortOrder="@sortOrder"
+               class="btn btn-outline-primary">Скинути дату</a>
+        </form>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="patient-appointments">
+        @foreach (var item in Model)
+        {
+            <article class="patient-appointment @(item.IsProcessed ? "patient-appointment--completed" : "")">
+                <div class="patient-appointment__date">
+                    <strong>@item.CreatedAt.ToString("dd.MM")</strong>
+                    <span>@item.CreatedAt.ToString("HH:mm")</span>
+                </div>
+                <div class="patient-appointment__body">
+                    <h2>@(string.IsNullOrWhiteSpace(item.Name) ? "Пацієнт" : item.Name)</h2>
+                    <p>@PhoneNumberHelper.Format(item.PhoneNumber)</p>
+                    <span class="status-badge @(item.IsProcessed ? "status-badge--completed" : "status-badge--current")">
+                        @(item.IsProcessed ? "Опрацьовано" : "Очікує дзвінка")
+                    </span>
+                </div>
+                <div class="patient-appointment__status">
+                    @if (!item.IsProcessed)
+                    {
+                        <form asp-action="MarkProcessed" method="post">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="filter" value="@filter" />
+                            <input type="hidden" name="sortOrder" value="@sortOrder" />
+                            <input type="hidden" name="date" value="@selectedDate" />
+                            <button type="submit" class="btn btn-sm btn-primary">Позначити опрацьованим</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
+else
+{
+    <p>За вибраним фільтром запитів на дзвінок немає.</p>
+}

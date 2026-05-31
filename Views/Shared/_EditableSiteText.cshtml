@@ -1,0 +1,18 @@
+@model DoctorApp.Models.InlineSiteContentViewModel
+
+@if (User.IsInRole(UserRoles.Administrator))
+{
+    var editorId = $"editor-{Model.Key}";
+
+    <button class="inline-edit-button" type="button" data-bs-toggle="collapse" data-bs-target="#@editorId" aria-expanded="false" aria-controls="@editorId">
+        Редагувати
+    </button>
+    <div class="collapse" id="@editorId">
+        <form asp-controller="SiteContents" asp-action="EditInline" method="post" class="inline-content-editor">
+            <input type="hidden" name="Key" value="@Model.Key" />
+            <input type="hidden" name="ReturnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+            <textarea name="Text" class="form-control form-control-sm" rows="@Model.Rows">@Model.Text</textarea>
+            <button type="submit" class="btn btn-sm btn-primary">Зберегти</button>
+        </form>
+    </div>
+}

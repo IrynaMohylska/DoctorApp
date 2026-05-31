@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="58" viewBox="0 0 220 58" role="img" aria-labelledby="title">
+  <title id="title">DoctorApp</title>
+  <defs>
+    <linearGradient id="markGradient" x1="6" y1="4" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#37B7A8"/>
+      <stop offset="1" stop-color="#11435D"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="54" height="54" rx="16" fill="url(#markGradient)"/>
+  <path d="M29 14c5.8 0 10.5 4.7 10.5 10.5 0 9-10.5 18.4-10.5 18.4S18.5 33.5 18.5 24.5C18.5 18.7 23.2 14 29 14Z" fill="#fff" opacity=".95"/>
+  <path d="M29 19v12M23 25h12" stroke="#11435D" stroke-width="3.4" stroke-linecap="round"/>
+  <text x="68" y="27" fill="#11435D" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800">DoctorApp</text>
+  <text x="69" y="43" fill="#4B6F7D" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing=".5">ONLINE CLINIC</text>
+</svg>

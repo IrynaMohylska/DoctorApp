@@ -1,0 +1,149 @@
+@using Microsoft.EntityFrameworkCore
+@inject DoctorApp.Data.ApplicationDbContext DbContext
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - DoctorApp</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/DoctorApp.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand app-logo" asp-area="" asp-controller="Home" asp-action="Index">
+                    <img src="~/images/doctorapp-logo.svg" alt="DoctorApp" />
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Навігація">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        @if (User.IsInRole(UserRoles.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="ServiceCategories" asp-action="Index">Категорії послуг</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="MedicalServices" asp-action="Index">Медичні послуги</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Doctors" asp-action="Index">Лікарі</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Schedules" asp-action="Index">Розклад</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Усі записи</a>
+                            </li>
+                        }
+                        else if (!User.IsInRole(UserRoles.Doctor))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Services" asp-action="Index">Послуги</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Doctors" asp-action="Index">Лікарі</a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="ChooseCategory">Запис на прийом</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole(UserRoles.Patient))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="MyAppointments">Мої записи</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(UserRoles.Doctor))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Profile" asp-action="Index">Кабінет лікаря</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Schedules" asp-action="MySchedule">Мій розклад</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="DoctorAppointments">Мої прийоми</a>
+                            </li>
+                        }
+                    </ul>
+                    @if (User.IsInRole(UserRoles.Administrator))
+                    {
+                        var pendingCallbacks = await DbContext.CallbackRequests.CountAsync(r => !r.IsProcessed);
+                        <a class="callback-phone callback-phone--admin me-2" asp-controller="CallbackRequests" asp-action="Index" title="Запити на дзвінок">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6.6 4.8 9 4.2c.7-.2 1.4.2 1.7.8l1.1 2.6c.2.6.1 1.2-.4 1.6l-1.2 1c.9 1.8 2.2 3.1 4 4l1-1.2c.4-.5 1.1-.6 1.6-.4l2.6 1.1c.7.3 1 1 .8 1.7l-.6 2.4c-.2.7-.8 1.2-1.5 1.2C10.5 19.5 4.5 13.5 4.5 5.9c0-.7.5-1.3 1.1-1.5Z" />
+                            </svg>
+                            @if (pendingCallbacks > 0)
+                            {
+                                <span>@pendingCallbacks</span>
+                            }
+                        </a>
+                    }
+                    else if (!User.IsInRole(UserRoles.Doctor))
+                    {
+                        <button class="callback-phone me-2" type="button" data-bs-toggle="collapse" data-bs-target="#callbackForm">
+                            (050) 123-45-67
+                        </button>
+                    }
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+        @if (!User.IsInRole(UserRoles.Administrator) && !User.IsInRole(UserRoles.Doctor))
+        {
+            <div class="collapse border-bottom bg-light" id="callbackForm">
+                <div class="container py-3">
+                    @if (TempData["CallbackMessage"] != null)
+                    {
+                        <div class="alert alert-info">@TempData["CallbackMessage"]</div>
+                    }
+                    <form asp-controller="CallbackRequests" asp-action="Create" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                        <div class="col-md-4">
+                            <label class="form-label">Ваше ім'я</label>
+                            <input name="Name" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Ваш номер телефону</label>
+                            <input name="PhoneNumber"
+                                   class="form-control js-phone-input"
+                                   type="tel"
+                                   inputmode="tel"
+                                   autocomplete="tel"
+                                   placeholder="+380 (__) ___-__-__"
+                                   pattern="^\+380\s\(\d{2}\)\s\d{3}-\d{2}-\d{2}$"
+                                   required />
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary">Передзвоніть мені</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2026 - DoctorApp
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,53 @@
+@model IEnumerable<DoctorApp.Models.Doctor>
+
+@{
+    ViewData["Title"] = "Лікарі";
+    var pageDescription = ViewData["PageDescription"] as string ?? string.Empty;
+}
+
+<section class="page-heading">
+    <h1>Лікарі</h1>
+    <p>@pageDescription</p>
+    @await Html.PartialAsync("_EditableSiteText", new InlineSiteContentViewModel
+    {
+        Key = SiteContentDefaults.DoctorsPageDescription,
+        Text = pageDescription
+    })
+</section>
+
+@if (User.IsInRole(UserRoles.Administrator))
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary">Додати</a>
+    </p>
+}
+
+<div class="doctor-team-grid">
+    @foreach (var item in Model)
+    {
+        <article class="doctor-team-card">
+            <a asp-action="Details" asp-route-id="@item.Id" class="doctor-team-card__image-link">
+                @if (!string.IsNullOrWhiteSpace(item.PhotoUrl))
+                {
+                    <img src="@item.PhotoUrl" alt="@item.FullName" />
+                }
+                else
+                {
+                    <div class="doctor-team-card__placeholder">Фото лікаря</div>
+                }
+            </a>
+            <a asp-action="Details" asp-route-id="@item.Id" class="doctor-team-card__info">
+                <span>@item.Position</span>
+                <strong>@item.FullName</strong>
+                <em aria-hidden="true">›</em>
+            </a>
+            @if (User.IsInRole(UserRoles.Administrator))
+            {
+                <div class="doctor-team-card__admin">
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-light">Редагувати</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-light">Видалити</a>
+                </div>
+            }
+        </article>
+    }
+</div>

@@ -1,0 +1,88 @@
+@model DoctorApp.Models.GuestAppointmentViewModel
+
+@{
+    ViewData["Title"] = "Запис без кабінету";
+    var schedule = Model.Schedule;
+}
+
+<h1>Запис без особистого кабінету</h1>
+
+@if (schedule != null)
+{
+    <div class="appointment-summary mb-4">
+        <strong>@schedule.Doctor?.FullName</strong>
+        <span>@schedule.Doctor?.ServiceCategory?.Name</span>
+        <span>@schedule.Date.ToString("dd.MM.yyyy")</span>
+        <span>@schedule.StartTime.ToString(@"hh\:mm")</span>
+    </div>
+}
+
+<form asp-action="GuestBook" method="post">
+    <input type="hidden" asp-for="ScheduleId" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="MedicalServiceId" class="form-label"></label>
+        <select asp-for="MedicalServiceId" class="form-select" asp-items="ViewBag.MedicalServices">
+            <option value="">Оберіть послугу</option>
+        </select>
+        <span asp-validation-for="MedicalServiceId" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="LastName" class="form-label"></label>
+            <input asp-for="LastName" class="form-control" />
+            <span asp-validation-for="LastName" class="text-danger"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="FirstName" class="form-label"></label>
+            <input asp-for="FirstName" class="form-control" />
+            <span asp-validation-for="FirstName" class="text-danger"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="MiddleName" class="form-label"></label>
+            <input asp-for="MiddleName" class="form-control" />
+            <span asp-validation-for="MiddleName" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="PhoneNumber" class="form-label"></label>
+            <input asp-for="PhoneNumber"
+                   class="form-control js-phone-input"
+                   type="tel"
+                   inputmode="tel"
+                   autocomplete="tel"
+                   placeholder="+380 (__) ___-__-__"
+                   pattern="^\+380\s\(\d{2}\)\s\d{3}-\d{2}-\d{2}$" />
+            <div class="form-text">Формат номера: +380 (XX) XXX-XX-XX.</div>
+            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email"
+                   class="form-control js-email-input"
+                   type="email"
+                   inputmode="email"
+                   autocomplete="email"
+                   placeholder="name@example.com" />
+            <div class="form-text">Необов'язково. Якщо вказуєте email, використовуйте формат name@example.com.</div>
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Comment" class="form-label"></label>
+        <textarea asp-for="Comment" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Comment" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Підтвердити запис</button>
+    <a asp-controller="Doctors" asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

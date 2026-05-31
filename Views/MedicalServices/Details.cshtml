@@ -1,0 +1,23 @@
+@model DoctorApp.Models.MedicalService
+
+@{
+    ViewData["Title"] = "Деталі медичної послуги";
+}
+
+<h1>@Model.Name</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Категорія</dt>
+    <dd class="col-sm-9">@Model.ServiceCategory?.Name</dd>
+    <dt class="col-sm-3">Опис</dt>
+    <dd class="col-sm-9">@Model.Description</dd>
+    <dt class="col-sm-3">Ціна</dt>
+    <dd class="col-sm-9">@Model.Price.ToString("0.00") грн</dd>
+    <dt class="col-sm-3">Тривалість</dt>
+    <dd class="col-sm-9">@Model.DurationMinutes хв</dd>
+    <dt class="col-sm-3">Активна</dt>
+    <dd class="col-sm-9">@(Model.IsActive ? "Так" : "Ні")</dd>
+</dl>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Редагувати</a>
+<a asp-action="Index" class="btn btn-secondary">Назад</a>

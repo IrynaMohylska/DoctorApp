@@ -1,0 +1,131 @@
+@model DoctorApp.Models.AdminAppointmentViewModel
+
+@{
+    ViewData["Title"] = "Запис пацієнта";
+    var schedule = Model.Schedule;
+    var patients = ViewData["Patients"] as List<ApplicationUser> ?? new List<ApplicationUser>();
+}
+
+<h1>Запис пацієнта</h1>
+
+@if (schedule != null)
+{
+    <div class="appointment-summary mb-4">
+        <strong>@schedule.Doctor?.FullName</strong>
+        <span>@schedule.Doctor?.Position</span>
+        <span>@schedule.Date.ToString("dd.MM.yyyy")</span>
+        <span>@schedule.StartTime.ToString(@"hh\:mm")</span>
+    </div>
+}
+
+<form asp-action="AdminBook" method="post">
+    <input type="hidden" asp-for="ScheduleId" />
+    <input type="hidden" asp-for="ExistingPatientId" id="ExistingPatientId" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="MedicalServiceId" class="form-label"></label>
+        <select asp-for="MedicalServiceId" class="form-select" asp-items="ViewBag.MedicalServices">
+            <option value="">Оберіть послугу</option>
+        </select>
+        <span asp-validation-for="MedicalServiceId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="patientSearch">Пошук серед зареєстрованих пацієнтів</label>
+        <input id="patientSearch" class="form-control" list="patientSuggestions" autocomplete="off" placeholder="Почніть вводити ПІБ або телефон" />
+        <datalist id="patientSuggestions">
+            @foreach (var patient in patients)
+            {
+                var label = $"{patient.GetFullName()} | {PhoneNumberHelper.Format(patient.PhoneNumber)} | {patient.Email}";
+                <option value="@label"
+                        data-id="@patient.Id"
+                        data-last-name="@patient.LastName"
+                        data-first-name="@patient.FirstName"
+                        data-middle-name="@patient.MiddleName"
+                        data-phone="@patient.PhoneNumber"
+                        data-email="@patient.Email"></option>
+            }
+        </datalist>
+        <div class="form-text">Якщо пацієнта немає в базі, просто заповніть дані нижче вручну.</div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="LastName" class="form-label"></label>
+            <input asp-for="LastName" class="form-control" id="LastName" />
+            <span asp-validation-for="LastName" class="text-danger"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="FirstName" class="form-label"></label>
+            <input asp-for="FirstName" class="form-control" id="FirstName" />
+            <span asp-validation-for="FirstName" class="text-danger"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="MiddleName" class="form-label"></label>
+            <input asp-for="MiddleName" class="form-control" id="MiddleName" />
+            <span asp-validation-for="MiddleName" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="PhoneNumber" class="form-label"></label>
+            <input asp-for="PhoneNumber"
+                   class="form-control js-phone-input"
+                   id="PhoneNumber"
+                   type="tel"
+                   inputmode="tel"
+                   autocomplete="tel"
+                   placeholder="+380 (__) ___-__-__"
+                   pattern="^\+380\s\(\d{2}\)\s\d{3}-\d{2}-\d{2}$" />
+            <div class="form-text">Формат номера: +380 (XX) XXX-XX-XX.</div>
+            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email"
+                   class="form-control js-email-input"
+                   id="Email"
+                   type="email"
+                   inputmode="email"
+                   autocomplete="email"
+                   placeholder="name@example.com" />
+            <div class="form-text">Необов'язково. Якщо вказуєте email, використовуйте формат name@example.com.</div>
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Comment" class="form-label"></label>
+        <textarea asp-for="Comment" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Comment" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Записати</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.getElementById('patientSearch')?.addEventListener('change', function () {
+            const selected = Array.from(document.querySelectorAll('#patientSuggestions option'))
+                .find(option => option.value === this.value);
+
+            if (!selected) {
+                document.getElementById('ExistingPatientId').value = '';
+                return;
+            }
+
+            document.getElementById('ExistingPatientId').value = selected.dataset.id || '';
+            document.getElementById('LastName').value = selected.dataset.lastName || '';
+            document.getElementById('FirstName').value = selected.dataset.firstName || '';
+            document.getElementById('MiddleName').value = selected.dataset.middleName || '';
+            document.getElementById('PhoneNumber').value = window.formatDoctorAppPhone
+                ? window.formatDoctorAppPhone(selected.dataset.phone || '')
+                : selected.dataset.phone || '';
+            document.getElementById('Email').value = selected.dataset.email || '';
+        });
+    </script>
+}

@@ -1,0 +1,31 @@
+@model DoctorApp.Models.SiteContent
+
+@{
+    ViewData["Title"] = "Редагувати текст";
+}
+
+<section class="page-heading">
+    <h1>Редагувати текст</h1>
+    <p>@Model.Label</p>
+</section>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="Key" />
+    <input type="hidden" asp-for="Label" />
+    <input type="hidden" asp-for="SortOrder" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Text" class="form-label"></label>
+        <textarea asp-for="Text" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="Text" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Зберегти</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

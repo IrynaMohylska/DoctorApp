@@ -1,0 +1,86 @@
+@model IEnumerable<DoctorApp.Models.MedicalService>
+
+@{
+    ViewData["Title"] = "Медичні послуги";
+    var search = ViewData["Search"] as string;
+    var activeStatus = ViewData["ActiveStatus"] as string;
+    var sortOrder = ViewData["SortOrder"] as string;
+}
+
+<h1>Медичні послуги</h1>
+
+<div class="appointment-panel mb-3">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label" for="serviceSearch">Пошук послуги</label>
+            <input id="serviceSearch" type="search" name="search" value="@search" class="form-control" placeholder="Назва, опис або категорія" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Категорія</label>
+            <select name="serviceCategoryId" class="form-select" asp-items="ViewBag.ServiceCategoryId">
+                <option value="">Усі категорії</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Активність</label>
+            <select name="activeStatus" class="form-select">
+                <option value="">Усі</option>
+                <option value="active" selected="@(activeStatus == "active" ? "selected" : null)">Активні</option>
+                <option value="inactive" selected="@(activeStatus == "inactive" ? "selected" : null)">Неактивні</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Сортувати</label>
+            <select name="sortOrder" class="form-select">
+                <option value="" selected="@(string.IsNullOrWhiteSpace(sortOrder) ? "selected" : null)">Категорія і назва</option>
+                <option value="name" selected="@(sortOrder == "name" ? "selected" : null)">Назва: А-Я</option>
+                <option value="name_desc" selected="@(sortOrder == "name_desc" ? "selected" : null)">Назва: Я-А</option>
+                <option value="category" selected="@(sortOrder == "category" ? "selected" : null)">Категорія: А-Я</option>
+                <option value="category_desc" selected="@(sortOrder == "category_desc" ? "selected" : null)">Категорія: Я-А</option>
+                <option value="price" selected="@(sortOrder == "price" ? "selected" : null)">Ціна: зростання</option>
+                <option value="price_desc" selected="@(sortOrder == "price_desc" ? "selected" : null)">Ціна: спадання</option>
+                <option value="duration" selected="@(sortOrder == "duration" ? "selected" : null)">Тривалість: зростання</option>
+                <option value="duration_desc" selected="@(sortOrder == "duration_desc" ? "selected" : null)">Тривалість: спадання</option>
+                <option value="active_first" selected="@(sortOrder == "active_first" ? "selected" : null)">Спочатку активні</option>
+                <option value="inactive_first" selected="@(sortOrder == "inactive_first" ? "selected" : null)">Спочатку неактивні</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-outline-primary w-100">Показати</button>
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-primary">Скинути</a>
+            <a asp-action="Create" class="btn btn-primary">Додати</a>
+        </div>
+    </form>
+</div>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Назва</th>
+            <th>Категорія</th>
+            <th>Ціна</th>
+            <th>Тривалість</th>
+            <th>Активна</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.ServiceCategory?.Name</td>
+                <td>@item.Price.ToString("0.00") грн</td>
+                <td>@item.DurationMinutes хв</td>
+                <td>@(item.IsActive ? "Так" : "Ні")</td>
+                <td class="text-end">
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Деталі</a>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Редагувати</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Видалити</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,26 @@
+@model DoctorApp.Models.WorkSchedule
+
+@{
+    ViewData["Title"] = "Видалити графік";
+}
+
+<h1>Видалити графік</h1>
+
+<p>Ви впевнені, що хочете видалити цей графік роботи? Разом із ним буде видалено всі вільні слоти цього проміжку.</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Лікар</dt>
+    <dd class="col-sm-9">@Model.Doctor?.FullName</dd>
+    <dt class="col-sm-3">Дата</dt>
+    <dd class="col-sm-9">@Model.Date.ToString("dd.MM.yyyy")</dd>
+    <dt class="col-sm-3">Робочий час</dt>
+    <dd class="col-sm-9">@Model.StartTime.ToString(@"hh\:mm") - @Model.EndTime.ToString(@"hh\:mm")</dd>
+    <dt class="col-sm-3">Слотів</dt>
+    <dd class="col-sm-9">@Model.Slots.Count</dd>
+</dl>
+
+<form asp-action="Delete">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Видалити</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>

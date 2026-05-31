@@ -1,0 +1,104 @@
+@model DoctorApp.Models.ScheduleCreateViewModel
+
+@{
+    ViewData["Title"] = "Додати графік роботи";
+    var selectedDoctorName = ViewData["SelectedDoctorName"] as string;
+}
+
+<h1>Додати графік роботи</h1>
+
+<form asp-action="Create">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    @if (!string.IsNullOrWhiteSpace(selectedDoctorName))
+    {
+        <input type="hidden" asp-for="DoctorId" />
+        <div class="mb-3">
+            <label class="form-label">Лікар</label>
+            <div class="form-control-plaintext fw-bold">@selectedDoctorName</div>
+            <span asp-validation-for="DoctorId" class="text-danger"></span>
+        </div>
+    }
+    else
+    {
+        <div class="mb-3">
+            <label asp-for="DoctorId" class="form-label"></label>
+            <select asp-for="DoctorId" class="form-select" asp-items="ViewBag.DoctorId"></select>
+            <span asp-validation-for="DoctorId" class="text-danger"></span>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="StartDate" class="form-label"></label>
+            <input asp-for="StartDate" class="form-control" type="date" />
+            <span asp-validation-for="StartDate" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="EndDate" class="form-label"></label>
+            <input asp-for="EndDate" class="form-control" type="date" />
+            <span asp-validation-for="EndDate" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="StartTime" class="form-label"></label>
+            <input asp-for="StartTime" class="form-control" type="time" />
+            <span asp-validation-for="StartTime" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="EndTime" class="form-label"></label>
+            <input asp-for="EndTime" class="form-control" type="time" />
+            <span asp-validation-for="EndTime" class="text-danger"></span>
+        </div>
+    </div>
+
+    <h4>Дні тижня</h4>
+    <div class="row mb-3">
+        <div class="col-sm-6 col-lg-3 form-check">
+            <input asp-for="Monday" class="form-check-input" />
+            <label asp-for="Monday" class="form-check-label"></label>
+        </div>
+        <div class="col-sm-6 col-lg-3 form-check">
+            <input asp-for="Tuesday" class="form-check-input" />
+            <label asp-for="Tuesday" class="form-check-label"></label>
+        </div>
+        <div class="col-sm-6 col-lg-3 form-check">
+            <input asp-for="Wednesday" class="form-check-input" />
+            <label asp-for="Wednesday" class="form-check-label"></label>
+        </div>
+        <div class="col-sm-6 col-lg-3 form-check">
+            <input asp-for="Thursday" class="form-check-input" />
+            <label asp-for="Thursday" class="form-check-label"></label>
+        </div>
+        <div class="col-sm-6 col-lg-3 form-check">
+            <input asp-for="Friday" class="form-check-input" />
+            <label asp-for="Friday" class="form-check-label"></label>
+        </div>
+        <div class="col-sm-6 col-lg-3 form-check">
+            <input asp-for="Saturday" class="form-check-input" />
+            <label asp-for="Saturday" class="form-check-label"></label>
+        </div>
+        <div class="col-sm-6 col-lg-3 form-check">
+            <input asp-for="Sunday" class="form-check-input" />
+            <label asp-for="Sunday" class="form-check-label"></label>
+        </div>
+    </div>
+
+    <p class="text-muted">Наприклад, для одного дня виберіть однакову початкову й кінцеву дату. Для тижня виберіть діапазон дат і потрібні дні тижня. Кожен робочий проміжок буде автоматично розбитий на слоти по 30 хвилин.</p>
+
+    <button type="submit" class="btn btn-primary">Додати графік</button>
+    @if (Model.DoctorId > 0)
+    {
+        <a asp-controller="Doctors" asp-action="Details" asp-route-id="@Model.DoctorId" class="btn btn-secondary">Назад</a>
+    }
+    else
+    {
+        <a asp-action="Index" class="btn btn-secondary">Назад</a>
+    }
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

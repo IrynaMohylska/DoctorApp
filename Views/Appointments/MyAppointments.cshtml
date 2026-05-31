@@ -1,0 +1,58 @@
+@model IEnumerable<DoctorApp.Models.Appointment>
+
+@{
+    ViewData["Title"] = "Мої записи";
+    var selectedFilter = ViewData["Filter"] as string ?? "current";
+}
+
+<section class="page-heading">
+    <h1>Мої записи</h1>
+    <p>Переглядайте актуальні прийоми, історію записів та скасовані візити.</p>
+</section>
+
+<div class="appointment-filter mb-4">
+    <a asp-action="MyAppointments" asp-route-filter="current" class="@(selectedFilter == "current" ? "active" : "")">Актуальні</a>
+    <a asp-action="MyAppointments" asp-route-filter="completed" class="@(selectedFilter == "completed" ? "active" : "")">Завершені</a>
+    <a asp-action="MyAppointments" asp-route-filter="canceled" class="@(selectedFilter == "canceled" ? "active" : "")">Скасовані</a>
+    <a asp-action="MyAppointments" asp-route-filter="all" class="@(selectedFilter == "all" ? "active" : "")">Усі</a>
+</div>
+
+@if (Model.Any())
+{
+    <div class="patient-appointments">
+        @foreach (var item in Model)
+        {
+            var isCanceled = item.Status == "Скасовано";
+            var isCompleted = item.IsCompleted();
+            <article class="patient-appointment @(isCanceled ? "patient-appointment--canceled" : isCompleted ? "patient-appointment--completed" : "patient-appointment--current")">
+                <div class="patient-appointment__date">
+                    <strong>@item.AppointmentDate.ToString("dd.MM")</strong>
+                    <span>@item.AppointmentDate.ToString("yyyy")</span>
+                </div>
+                <div class="patient-appointment__body">
+                    <h2>@(item.MedicalService?.Name ?? "Прийом лікаря")</h2>
+                    <p>@item.Doctor?.FullName</p>
+                    <span>@item.Schedule?.StartTime.ToString(@"hh\:mm")</span>
+                </div>
+                <div class="patient-appointment__status">
+                    <span class="status-badge @(isCanceled ? "status-badge--canceled" : isCompleted ? "status-badge--completed" : "status-badge--current")">@item.GetDisplayStatus()</span>
+                    @if (isCompleted)
+                    {
+                        <a asp-action="MyAppointmentDetails" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Історія прийому</a>
+                    }
+                    @if (!isCanceled && !isCompleted)
+                    {
+                        <form asp-action="Cancel" method="post">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Скасувати запис</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
+else
+{
+    <p>За вибраним фільтром записів немає.</p>
+}

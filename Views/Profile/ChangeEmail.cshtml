@@ -1,0 +1,44 @@
+@model DoctorApp.Models.ChangeEmailViewModel
+
+@{
+    ViewData["Title"] = "Змінити email";
+}
+
+<section class="page-heading">
+    <h1>Змінити email</h1>
+    <p>Після зміни email саме нова адреса буде використовуватися для входу в систему.</p>
+</section>
+
+<form asp-action="ChangeEmail" method="post" class="appointment-panel">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="CurrentEmail" class="form-label"></label>
+        <input asp-for="CurrentEmail" class="form-control" disabled />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="NewEmail" class="form-label"></label>
+        <input asp-for="NewEmail"
+               class="form-control js-email-input"
+               type="email"
+               autocomplete="email"
+               inputmode="email"
+               placeholder="name@example.com" />
+        <div class="form-text">Введіть адресу у форматі name@example.com.</div>
+        <span asp-validation-for="NewEmail" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="CurrentPassword" class="form-label"></label>
+        <input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="CurrentPassword" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Зберегти</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

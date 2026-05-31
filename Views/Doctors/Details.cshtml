@@ -1,0 +1,176 @@
+@model DoctorApp.Models.Doctor
+
+@{
+    ViewData["Title"] = "Деталі лікаря";
+    var currentTime = DateTime.Now.TimeOfDay;
+    var days = Model.Schedules
+        .Where(s =>
+            s.Date.Date >= DateTime.Today &&
+            (s.Date.Date > DateTime.Today || s.StartTime > currentTime) &&
+            s.IsAvailable &&
+            s.Appointment == null)
+        .GroupBy(s => s.Date.Date)
+        .OrderBy(g => g.Key)
+        .ToList();
+    var services = Model.ServiceCategory?.Services
+        .Where(s => s.IsActive)
+        .OrderBy(s => s.Name)
+        .ToList() ?? new List<MedicalService>();
+}
+
+<section class="doctor-detail">
+    <div class="doctor-detail__photo">
+        @if (!string.IsNullOrWhiteSpace(Model.PhotoUrl))
+        {
+            <img src="@Model.PhotoUrl" alt="@Model.FullName" />
+        }
+        else
+        {
+            <div class="doctor-profile__photo-placeholder">Фото лікаря</div>
+        }
+    </div>
+
+    <div class="doctor-detail__content">
+        <div class="doctor-detail__crumb">
+            <a asp-action="Index">Лікарі</a> / @Model.FullName
+        </div>
+        <h1>@Model.FullName</h1>
+
+        <div class="doctor-detail__facts">
+            <div>
+                <span>Посада:</span>
+                <strong>@Model.Position</strong>
+            </div>
+            <div>
+                <span>Досвід роботи:</span>
+                <strong>@Model.Experience років</strong>
+            </div>
+        </div>
+
+        <section class="doctor-detail__section">
+            <h2>Досьє</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="doctor-detail__dossier">@Model.Description</p>
+            }
+            else
+            {
+                <p>Інформацію про лікаря поки не додано.</p>
+            }
+        </section>
+
+    </div>
+</section>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-warning mt-3">@TempData["Message"]</div>
+}
+
+@if (!User.IsInRole(UserRoles.Administrator))
+{
+    <h2 class="mt-4">Доступні віконця для запису</h2>
+
+    @if (days.Any())
+    {
+        <div class="row g-3">
+            @foreach (var day in days)
+            {
+                <div class="col-lg-4 col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <strong>@day.Key.ToString("dd.MM.yyyy")</strong>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var slot in day.OrderBy(s => s.StartTime))
+                                {
+                                    var slotText = slot.StartTime.ToString(@"hh\:mm");
+                                    var modalId = $"doctorServiceModal-{slot.Id}";
+
+                                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#@modalId">
+                                        @slotText
+                                    </button>
+
+                                    <div class="modal fade" id="@modalId" tabindex="-1" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h2 class="modal-title fs-5" id="@($"{modalId}-label")">Оберіть послугу</h2>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="appointment-summary mb-3">
+                                                        <strong>@Model.FullName</strong>
+                                                        <span>@slot.Date.ToString("dd.MM.yyyy")</span>
+                                                        <span>@slotText</span>
+                                                    </div>
+
+                                                    @if (services.Any())
+                                                    {
+                                                        <div class="service-modal-list">
+                                                            @foreach (var service in services)
+                                                            {
+                                                                <div class="service-modal-item">
+                                                                    <div>
+                                                                        <strong>@service.Name</strong>
+                                                                        <span>@service.Price.ToString("0.##") грн · @service.DurationMinutes хв</span>
+                                                                    </div>
+
+                                                                    @if (User.IsInRole(UserRoles.Patient))
+                                                                    {
+                                                                        <form asp-controller="Appointments" asp-action="Book" method="post">
+                                                                            <input type="hidden" name="scheduleId" value="@slot.Id" />
+                                                                            <input type="hidden" name="medicalServiceId" value="@service.Id" />
+                                                                            <button type="submit" class="btn btn-primary btn-sm">Обрати</button>
+                                                                        </form>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <a asp-controller="Appointments"
+                                                                           asp-action="GuestBook"
+                                                                           asp-route-scheduleId="@slot.Id"
+                                                                           asp-route-medicalServiceId="@service.Id"
+                                                                           class="btn btn-primary btn-sm">
+                                                                            Обрати
+                                                                        </a>
+                                                                    }
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <p class="mb-0">Для напряму лікаря поки немає активних послуг.</p>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p>Віконець для запису поки немає.</p>
+    }
+}
+
+@if (User.IsInRole(UserRoles.Administrator))
+{
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary mt-3">Редагувати</a>
+    <a asp-controller="Schedules" asp-action="Create" asp-route-doctorId="@Model.Id" class="btn btn-outline-primary mt-3">Додати години</a>
+    <a asp-controller="Schedules"
+       asp-action="Index"
+       asp-route-doctorId="@Model.Id"
+       asp-route-date="@DateTime.Today.ToString("yyyy-MM-dd")"
+       class="btn btn-outline-primary mt-3">
+        Переглянути розклад
+    </a>
+}
+<a asp-action="Index" class="btn btn-secondary mt-3">Назад</a>

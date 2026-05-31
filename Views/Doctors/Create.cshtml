@@ -1,0 +1,104 @@
+@model DoctorApp.Models.DoctorCreateViewModel
+
+@{
+    ViewData["Title"] = "Додати лікаря";
+}
+
+<h1>Додати лікаря</h1>
+
+<form asp-action="Create" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <h4>Профіль лікаря</h4>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="LastName" class="form-label"></label>
+            <input asp-for="LastName" class="form-control" />
+            <span asp-validation-for="LastName" class="text-danger"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="FirstName" class="form-label"></label>
+            <input asp-for="FirstName" class="form-control" />
+            <span asp-validation-for="FirstName" class="text-danger"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="MiddleName" class="form-label"></label>
+            <input asp-for="MiddleName" class="form-control" />
+            <span asp-validation-for="MiddleName" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Position" class="form-label"></label>
+        <input asp-for="Position" class="form-control" placeholder="Наприклад: лікар-гінеколог" />
+        <span asp-validation-for="Position" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ServiceCategoryId" class="form-label"></label>
+        <select asp-for="ServiceCategoryId" class="form-select" asp-items="ViewBag.ServiceCategoryId"></select>
+        <span asp-validation-for="ServiceCategoryId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Experience" class="form-label"></label>
+        <input asp-for="Experience" class="form-control" />
+        <span asp-validation-for="Experience" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="5" maxlength="1000"></textarea>
+        <div class="form-text">Максимум 1000 символів. Якщо інформації більше, залиште найважливіше для сторінки лікаря.</div>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="PhotoUrl" class="form-label"></label>
+        <input asp-for="PhotoUrl" class="form-control" />
+        <span asp-validation-for="PhotoUrl" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="PhotoFile" class="form-label"></label>
+        <input asp-for="PhotoFile" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
+        <span asp-validation-for="PhotoFile" class="text-danger"></span>
+    </div>
+
+    <h4>Обліковий запис для входу лікаря</h4>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email"
+               class="form-control js-email-input"
+               type="email"
+               autocomplete="username"
+               inputmode="email"
+               placeholder="name@example.com" />
+        <div class="form-text">Введіть адресу у форматі name@example.com. Вона буде логіном лікаря.</div>
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <input asp-for="PhoneNumber"
+               class="form-control js-phone-input"
+               type="tel"
+               inputmode="tel"
+               autocomplete="tel"
+               placeholder="+380 (__) ___-__-__"
+               pattern="^\+380\s\(\d{2}\)\s\d{3}-\d{2}-\d{2}$" />
+        <div class="form-text">Формат номера: +380 (XX) XXX-XX-XX.</div>
+        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <div class="form-text">Пароль повинен містити латинські великі й малі літери, цифру та символ.</div>
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword" class="form-label"></label>
+        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Додати</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

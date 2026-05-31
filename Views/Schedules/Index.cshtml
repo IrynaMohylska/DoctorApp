@@ -1,0 +1,210 @@
+@model IEnumerable<DoctorApp.Models.Schedule>
+
+@{
+    ViewData["Title"] = "Розклад";
+    var selectedStatus = ViewData["Status"] as string;
+    var hasFilter = ViewData["HasFilter"] as bool? ?? false;
+    var selectedDateValue = ViewData["Date"] as string;
+    var selectedDate = DateTime.TryParse(selectedDateValue, out var parsedDate) ? parsedDate.Date : DateTime.Today;
+    var selectedCategoryId = ViewData["ServiceCategoryIdValue"] as int?;
+    var selectedDoctorId = ViewData["DoctorIdValue"] as int?;
+    var selectedCategoryName = ViewData["SelectedCategoryName"] as string ?? "Усі напрями";
+    var allDoctors = ViewData["AllDoctors"] as List<DoctorApp.Models.Doctor> ?? new List<DoctorApp.Models.Doctor>();
+    var culture = new System.Globalization.CultureInfo("uk-UA");
+    var calendarStart = selectedDate <= DateTime.Today.AddDays(13)
+        ? DateTime.Today
+        : selectedDate.AddDays(-7);
+    var dateTabs = Enumerable.Range(0, 14).Select(i => calendarStart.AddDays(i)).ToList();
+    var prevDate = calendarStart.AddDays(-14);
+    var nextDate = calendarStart.AddDays(14);
+}
+
+<h1>Розклад</h1>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info">@TempData["Message"]</div>
+}
+
+<div class="appointment-panel mb-4">
+    <div class="appointment-panel__header">
+        <div>
+            <div class="text-muted">Медичний напрям</div>
+            <h2>@selectedCategoryName</h2>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">Додати графік</a>
+    </div>
+
+    <form asp-action="Index" method="get" class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">Напрям</label>
+            <select name="serviceCategoryId" id="scheduleCategoryFilter" class="form-select" asp-items="ViewBag.ServiceCategoryId">
+                <option value="">Усі напрями</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Лікар</label>
+            <select name="doctorId" id="scheduleDoctorFilter" class="form-select">
+                <option value="">Усі лікарі</option>
+                @foreach (var doctor in allDoctors)
+                {
+                    <option value="@doctor.Id"
+                            data-category="@doctor.ServiceCategoryId"
+                            selected="@(selectedDoctorId == doctor.Id ? "selected" : null)">
+                        @doctor.FullName
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Дата</label>
+            <input type="date" name="date" value="@selectedDateValue" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Статус</label>
+            <select name="status" class="form-select">
+                <option value="">Усі</option>
+                <option value="available" selected="@(selectedStatus == "available" ? "selected" : null)">Доступні</option>
+                <option value="booked" selected="@(selectedStatus == "booked" ? "selected" : null)">Заброньовані</option>
+                <option value="completed" selected="@(selectedStatus == "completed" ? "selected" : null)">Завершені</option>
+                <option value="canceled" selected="@(selectedStatus == "canceled" ? "selected" : null)">Скасовані</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-outline-primary">Показати розклад</button>
+        </div>
+    </form>
+</div>
+
+@if (!hasFilter)
+{
+    <div class="alert alert-secondary">
+        Оберіть напрям, лікаря або дату, щоб переглянути розклад.
+    </div>
+}
+else
+{
+    <div class="calendar-nav mb-3">
+        <a asp-action="Index"
+           asp-route-serviceCategoryId="@selectedCategoryId"
+           asp-route-doctorId="@selectedDoctorId"
+           asp-route-date="@prevDate.ToString("yyyy-MM-dd")"
+           asp-route-status="@selectedStatus"
+           class="btn btn-outline-primary btn-sm">Попередні 14 днів</a>
+        <a asp-action="Index"
+           asp-route-serviceCategoryId="@selectedCategoryId"
+           asp-route-doctorId="@selectedDoctorId"
+           asp-route-date="@DateTime.Today.ToString("yyyy-MM-dd")"
+           asp-route-status="@selectedStatus"
+           class="btn btn-outline-primary btn-sm">Сьогодні</a>
+        <a asp-action="Index"
+           asp-route-serviceCategoryId="@selectedCategoryId"
+           asp-route-doctorId="@selectedDoctorId"
+           asp-route-date="@nextDate.ToString("yyyy-MM-dd")"
+           asp-route-status="@selectedStatus"
+           class="btn btn-outline-primary btn-sm">Наступні 14 днів</a>
+    </div>
+
+    <nav class="date-tabs mb-4" aria-label="Вибір дати">
+        @foreach (var tabDate in dateTabs)
+        {
+            var label = tabDate.Date == DateTime.Today ? "Сьогодні" :
+                tabDate.Date == DateTime.Today.AddDays(1) ? "Завтра" :
+                culture.TextInfo.ToTitleCase(tabDate.ToString("dddd", culture));
+            var activeClass = tabDate.Date == selectedDate ? "date-tab--active" : "";
+
+            <a asp-action="Index"
+               asp-route-serviceCategoryId="@selectedCategoryId"
+               asp-route-doctorId="@selectedDoctorId"
+               asp-route-date="@tabDate.ToString("yyyy-MM-dd")"
+               asp-route-status="@selectedStatus"
+               class="date-tab @activeClass">
+                <span>@label</span>
+                <strong>@tabDate.ToString("dd MMMM", culture)</strong>
+            </a>
+        }
+    </nav>
+
+    @if (!Model.Any())
+    {
+        <p>На вибрану дату слотів не знайдено.</p>
+    }
+    else
+    {
+        <div class="appointment-slots">
+            @foreach (var slot in Model)
+            {
+                var isCanceled = slot.Appointment?.IsCanceled() ?? false;
+                var isCompleted = slot.Appointment?.IsCompleted() ?? false;
+                var isBooked = slot.Appointment != null || !slot.IsAvailable;
+                var statusText = slot.Appointment?.GetDisplayStatus() ?? (isBooked ? "Заброньовано" : "Доступно");
+                var statusClass = isCanceled ? "appointment-slot--canceled" : isCompleted ? "appointment-slot--completed" : isBooked ? "appointment-slot--booked" : "appointment-slot--available";
+
+                <article class="appointment-slot @statusClass">
+                    <div class="appointment-slot__date">@slot.Date.ToString("dd MMMM", culture)</div>
+                    <div class="appointment-slot__time">@slot.StartTime.ToString(@"hh\:mm")</div>
+                    <div class="appointment-slot__body">
+                        <div class="appointment-slot__doctor">@slot.Doctor?.FullName</div>
+                        <div class="appointment-slot__meta">@slot.Doctor?.Position</div>
+                        <div class="appointment-slot__status">
+                            <span class="status-badge @(isCanceled ? "status-badge--canceled" : isCompleted ? "status-badge--completed" : isBooked ? "status-badge--booked" : "status-badge--available")">@statusText</span>
+                        </div>
+                        @if (slot.Appointment != null)
+                        {
+                            <div class="appointment-slot__patient">
+                                Пацієнт: @slot.Appointment.GetPatientName()
+                            </div>
+                        }
+                    </div>
+
+                    @if (!isBooked)
+                    {
+                        <a asp-action="AdminBook" asp-route-scheduleId="@slot.Id" class="btn btn-success btn-sm appointment-slot__action">
+                            Записати
+                        </a>
+                    }
+                </article>
+            }
+        </div>
+    }
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const categorySelect = document.getElementById('scheduleCategoryFilter');
+            const doctorSelect = document.getElementById('scheduleDoctorFilter');
+
+            if (!categorySelect || !doctorSelect) {
+                return;
+            }
+
+            const filterDoctors = () => {
+                const selectedCategory = categorySelect.value;
+                const selectedDoctor = doctorSelect.value;
+                let selectedDoctorIsVisible = false;
+
+                [...doctorSelect.options].forEach(option => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const isVisible = !selectedCategory || option.dataset.category === selectedCategory;
+                    option.hidden = !isVisible;
+
+                    if (option.value === selectedDoctor && isVisible) {
+                        selectedDoctorIsVisible = true;
+                    }
+                });
+
+                if (!selectedDoctorIsVisible) {
+                    doctorSelect.value = '';
+                }
+            };
+
+            categorySelect.addEventListener('change', filterDoctors);
+            filterDoctors();
+        })();
+    </script>
+}

@@ -1,0 +1,28 @@
+@model DoctorApp.Models.MedicalService
+
+@{
+    ViewData["Title"] = "Видалити медичну послугу";
+}
+
+<h1>Видалити медичну послугу</h1>
+
+<p>Ви впевнені, що хочете видалити цю послугу?</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Назва</dt>
+    <dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">Категорія</dt>
+    <dd class="col-sm-9">@Model.ServiceCategory?.Name</dd>
+    <dt class="col-sm-3">Ціна</dt>
+    <dd class="col-sm-9">@Model.Price.ToString("0.00") грн</dd>
+    <dt class="col-sm-3">Тривалість</dt>
+    <dd class="col-sm-9">@Model.DurationMinutes хв</dd>
+    <dt class="col-sm-3">Активна</dt>
+    <dd class="col-sm-9">@(Model.IsActive ? "Так" : "Ні")</dd>
+</dl>
+
+<form asp-action="Delete">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Видалити</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>

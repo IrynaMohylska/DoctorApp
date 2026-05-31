@@ -1,0 +1,54 @@
+@model DoctorApp.Models.WorkSchedule
+
+@{
+    ViewData["Title"] = "Деталі графіка";
+}
+
+<h1>Деталі графіка</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Лікар</dt>
+    <dd class="col-sm-9">@Model.Doctor?.FullName</dd>
+    <dt class="col-sm-3">Медичний напрям</dt>
+    <dd class="col-sm-9">@Model.Doctor?.ServiceCategory?.Name</dd>
+    <dt class="col-sm-3">Дата</dt>
+    <dd class="col-sm-9">@Model.Date.ToString("dd.MM.yyyy")</dd>
+    <dt class="col-sm-3">Робочий час</dt>
+    <dd class="col-sm-9">@Model.StartTime.ToString(@"hh\:mm") - @Model.EndTime.ToString(@"hh\:mm")</dd>
+</dl>
+
+<h2>Слоти для запису</h2>
+
+<div class="schedule-day">
+    @foreach (var timeGroup in Model.Slots.GroupBy(s => s.StartTime).OrderBy(g => g.Key))
+    {
+        <section class="schedule-time-row">
+            <div class="schedule-time">@timeGroup.Key.ToString(@"hh\:mm")</div>
+            <div class="schedule-slots">
+                @foreach (var slot in timeGroup.OrderBy(s => s.StartTime))
+                {
+                    var isCanceled = slot.Appointment?.IsCanceled() ?? false;
+                    var isCompleted = slot.Appointment?.IsCompleted() ?? false;
+                    var isBooked = slot.Appointment != null || !slot.IsAvailable;
+                    var statusText = slot.Appointment?.GetDisplayStatus() ?? (isBooked ? "Зайнятий" : "Вільний");
+                    var statusClass = isCanceled ? "schedule-slot--canceled" : isCompleted ? "schedule-slot--completed" : isBooked ? "schedule-slot--booked" : "schedule-slot--available";
+
+                    <article class="schedule-slot @statusClass">
+                        <div class="d-flex justify-content-between gap-2">
+                            <strong>@slot.StartTime.ToString(@"hh\:mm")</strong>
+                            <span>@statusText</span>
+                        </div>
+                        @if (slot.Appointment != null)
+                        {
+                            <div class="mt-2">
+                                <strong>Пацієнт:</strong> @slot.Appointment.GetPatientName()
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+<a asp-action="Index" class="btn btn-secondary mt-3">Назад</a>
